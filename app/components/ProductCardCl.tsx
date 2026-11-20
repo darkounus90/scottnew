@@ -1,62 +1,57 @@
 'use client';
 
-import { ShoppingCart, Package } from 'lucide-react';
+import Image from 'next/image';
+import { MessageCircle, Package } from 'lucide-react';
 import { Product } from '@/firebase/products';
-import { motion } from 'framer-motion';
 import Swal from 'sweetalert2';
 
 interface ProductCardClienteProps {
   producto: Product;
-  index: number;
-  onAddToCart: (producto: Product) => void;
 }
 
-export default function ProductCardCl({ producto, index, onAddToCart }: ProductCardClienteProps) {
+export default function ProductCardCl({ producto }: ProductCardClienteProps) {
   const hasImage = Boolean(producto.images?.[0]);
   const isLowStock = producto.stock <= 5 && producto.stock > 0;
   const isOutOfStock = producto.stock === 0;
 
-  const handleAddToCart = () => {
+  const handleAvailability = () => {
     if (isOutOfStock) return;
 
     Swal.fire({
-      title: '¡Enlistado en el carrito!',
-      text: `"${producto.title}" fue añadido a tu carrito.`,
-      icon: 'success',
-      background: '#111111',
-      color: '#ffffff',
-      iconColor: '#E07820',
-      confirmButtonColor: '#E07820',
-      confirmButtonText: 'Continuar comprando',
+      title: 'Consultar disponibilidad',
+      text: `Pregunta al equipo por "${producto.title}".`,
+      icon: 'info',
+      background: '#ffffff',
+      color: '#252720',
+      iconColor: '#44483f',
+      confirmButtonColor: '#252720',
+      confirmButtonText: 'Entendido',
     });
 
-    onAddToCart(producto);
+
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.05 }}
-      className="bg-pedal-bgSurface rounded-2xl border border-white/6 hover:border-pedal-primary-glow/35 transition-all duration-300 overflow-hidden flex flex-col group"
-    >
+    <article className="catalog-product group">
       {/* Imagen */}
-      <div className="relative h-38 shrink-0 bg-white/4 overflow-hidden">
+      <div className="catalog-product-image relative shrink-0 overflow-hidden">
         {hasImage ? (
-          <img
+          <Image
             src={producto.images[0]}
             alt={producto.title}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[103%]"
+            fill
+            sizes="(max-width: 760px) 48vw, (max-width: 1100px) 31vw, 24vw"
+            className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[103%]"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <Package className="w-10 h-10 text-white/15" />
+            <Package className="w-10 h-10 text-black/15" />
           </div>
         )}
 
         {isLowStock && (
           <div className="absolute top-3 left-3">
-            <span className="bg-amber-500/90 text-black text-xs font-bold px-2 py-1 rounded-lg backdrop-blur-sm">
+            <span className="bg-[#e7edbd] text-[#252720] text-xs font-bold px-2 py-1 rounded-lg">
               ¡Pocas unidades!
             </span>
           </div>
@@ -64,7 +59,7 @@ export default function ProductCardCl({ producto, index, onAddToCart }: ProductC
 
         {isOutOfStock && (
           <div className="absolute top-3 left-3">
-            <span className="bg-red-500/90 text-white text-xs font-bold px-2 py-1 rounded-lg backdrop-blur-sm">
+            <span className="bg-[#f2d4d0] text-[#6e211b] text-xs font-bold px-2 py-1 rounded-lg">
               Agotado
             </span>
           </div>
@@ -72,37 +67,37 @@ export default function ProductCardCl({ producto, index, onAddToCart }: ProductC
       </div>
 
       {/* Cuerpo */}
-      <div className="flex flex-col gap-2 px-3 pt-4 pb-3 flex-1">
+      <div className="catalog-product-body flex flex-col gap-2 px-3 pt-4 pb-3 flex-1">
         {/* Categoría */}
-        <span className="text-pedal-primary-glow text-[11px] font-bold tracking-widest uppercase opacity-80">
+        <span className="catalog-product-category text-[11px] font-bold uppercase">
           {producto.category}
         </span>
 
         {/* Título completo sin truncar */}
-        <h3 className="font-syne font-bold text-xl text-white leading-snug">
+        <h3 className="font-bold text-base leading-snug">
           {producto.title}
         </h3>
 
         {/* Footer: precio + botón carrito en la misma fila */}
-        <div className="flex items-center justify-between mt-auto pt-3 border-t border-white/6">
-          <span className="text-pedal-primary-glow font-extrabold text-xl tracking-tight">
+        <div className="flex items-center justify-between mt-auto pt-3 border-t">
+          <span className="catalog-product-price font-extrabold text-lg">
             ${producto.price.toLocaleString()}
           </span>
 
           <button
-            onClick={handleAddToCart}
+            onClick={handleAvailability}
             disabled={isOutOfStock}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
               isOutOfStock
-                ? 'bg-white/5 text-white/20 cursor-not-allowed'
-                : 'bg-pedal-primary-glow text-black hover:bg-amber-400 hover:scale-105 active:scale-95'
+                ? 'bg-[#eceee8] text-[#96998f] cursor-not-allowed'
+                : 'bg-[#252720] text-white hover:bg-[#3a3d34] hover:scale-[1.02] active:scale-[.98]'
             }`}
           >
-            <ShoppingCart className="w-4 h-4" />
-            Carrito
+            <MessageCircle className="w-4 h-4" />
+            Consultar
           </button>
         </div>
       </div>
-    </motion.div>
+    </article>
   );
 }

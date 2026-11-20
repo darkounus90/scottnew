@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Navbar from "./components/Navbar";
+import StorefrontChrome from "./components/StorefrontChrome";
+import Footer from "./components/Footer";
 import { Syne } from "next/font/google";
 
 const syne = Syne({
@@ -10,8 +11,26 @@ const syne = Syne({
 });
 
 export const metadata: Metadata = {
-  title: "El Pedalazo - Pitalito",
-  description: "Tienda de bicicletas en Pitalito, Huila",
+  metadataBase: new URL("https://www.bikeclubpedalazo.online"),
+  title: {
+    default: "El Pedalazo | Bicicletas, accesorios y repuestos en Pitalito",
+    template: "%s | El Pedalazo",
+  },
+  description: "Explora bicicletas, accesorios y repuestos en el catálogo de El Pedalazo, en Pitalito, Huila.",
+
+  openGraph: {
+    title: "El Pedalazo | Bicicletas, accesorios y repuestos en Pitalito",
+    description: "Explora bicicletas, accesorios y repuestos en el catálogo de El Pedalazo, en Pitalito, Huila.",
+    images: ["/images/hero-scott-collection-2026.png"],
+    locale: "es_CO",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "El Pedalazo | Bicicletas, accesorios y repuestos en Pitalito",
+    description: "Explora bicicletas, accesorios y repuestos en el catálogo de El Pedalazo, en Pitalito, Huila.",
+    images: ["/images/hero-scott-collection-2026.png"],
+  },
 };
 
 export default function RootLayout({
@@ -20,10 +39,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
-      <body className={`${syne.variable} min-h-full flex flex-col bg-[#0d0d0d] text-white`}>
-        <Navbar />
+    <html lang="es-CO">
+      <body className={`${syne.variable} min-h-full flex flex-col`}>
+        <StorefrontChrome />
         {children}
+        <Footer />
       </body>
     </html>
   );

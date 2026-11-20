@@ -15,13 +15,13 @@ export default function SearchInput({
 }: SearchInputProps) {
   return (
     <div className={`${className} relative`}>
-      <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/40 w-5 h-5" />
+      <Search className="absolute left-5 top-1/2 transform -translate-y-1/2 text-black/45 w-5 h-5" />
       <input
         type="text"
         placeholder={placeholder}
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
-        className="w-full bg-white/5 border border-white/10 rounded-xl px-12 py-3 text-white placeholder-white/40 focus:outline-none focus:border-pedal-primary-glow/50 focus:ring-2 focus:ring-pedal-primary-glow/20 transition-all"
+        className="catalog-search-input w-full bg-white border border-black/10 rounded-full px-12 py-3 text-[#252720] placeholder-black/45 focus:outline-none focus:border-black/40 focus:ring-2 focus:ring-black/10 transition-all"
       />
     </div>
   );

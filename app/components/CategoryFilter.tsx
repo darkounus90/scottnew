@@ -15,12 +15,12 @@ export default function CategoryFilter({
   setSelectedCategory 
 }: CategoryFilterProps) {
   return (
-    <div className="mb-8 bg-white/5 rounded-xl p-4 animate-in slide-in-from-top duration-300">
+    <div className="catalog-filter-panel">
       <div className="flex justify-between items-center mb-3">
-        <h3 className="text-white/70 text-sm">Filtrar por categoría:</h3>
+        <h3 className="catalog-filter-title">Filtrar por categoría</h3>
         <button
           onClick={() => setSelectedCategory('all')}
-          className="text-sm text-pedal-primary-glow hover:text-amber-400"
+          className="catalog-filter-clear"
         >
           Limpiar filtros
         </button>
@@ -28,10 +28,10 @@ export default function CategoryFilter({
       <div className="flex flex-wrap gap-2">
         <button
           onClick={() => setSelectedCategory('all')}
-          className={`px-4 py-2 rounded-lg text-sm transition-all ${
+          className={`catalog-filter-option ${
             selectedCategory === 'all'
-              ? 'bg-pedal-primary-glow text-white'
-              : 'bg-white/10 text-white/70 hover:bg-white/20'
+            ? 'is-selected'
+            : ''
           }`}
         >
           Todos
@@ -40,10 +40,10 @@ export default function CategoryFilter({
           <button
             key={categoria.id}
             onClick={() => setSelectedCategory(categoria.name)}
-            className={`px-4 py-2 rounded-lg text-sm transition-all ${
+            className={`catalog-filter-option ${
               selectedCategory === categoria.name
-                ? 'bg-pedal-primary-glow text-white'
-                : 'bg-white/10 text-white/70 hover:bg-white/20'
+              ? 'is-selected'
+              : ''
             }`}
           >
             {categoria.name}
