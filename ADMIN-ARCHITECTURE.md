@@ -1,183 +1,59 @@
-# Fase 1 — Arquitectura del panel administrativo
+# Administración — implementación PostgreSQL
 
-**Proyecto:** El Pedalazo  
-**Estado:** definición inicial, sin implementación nueva  
-**Fecha:** 2026-11-11
+La autorización actual del usuario sustituye la propuesta provisional de Firebase. Firebase se eliminó de las dependencias y del código. La portada y el hero públicos se conservan.
 
-## 1. Hechos verificados
+## Capas
 
-- El proyecto usa Next.js App Router y TypeScript.
-- Existen rutas administrativas en `app/admin/` para inicio, productos, creación de producto, categorías, creación de categoría y usuarios.
-- `app/admin/layout.tsx` protege visualmente el área mediante `onAuthStateChanged` y una consulta a Firestore.
-- El área administrativa depende actualmente de Firebase Authentication y Firestore.
-- Existen servicios Firebase para productos, categorías y administradores.
-- Existe carga de imágenes de productos hacia Cloudinary desde el cliente.
-- No se encontró una ruta o módulo implementado de pedidos, checkout, pagos o envíos.
-- El carrito público actual no constituye un flujo de compra real.
-- Se encontraron credenciales/configuración Firebase representadas por variables de entorno; este documento no reproduce secretos.
-- No se verificó un archivo de reglas de Firestore dentro del proyecto durante esta fase.
+- `lib/client.ts`: tipos y solicitudes del navegador hacia APIs del mismo origen; sin credenciales de proveedores.
+- `lib/validation.ts`: esquemas estrictos Zod para UUID, precios, enteros de stock, estados, roles y usuarios.
+- `lib/server/db.ts`: pool `pg`, exclusivamente servidor, configurado por `DATABASE_URL`.
+- `lib/server/auth.ts`: resolución de sesión, autorización y verificación de origen.
+- `lib/server/catalog.ts`: consultas parametrizadas y transacciones para catálogo, inventario y usuarios.
+- `app/api/catalog/[resource]`: GET público de productos publicados y categorías activas. No acepta escrituras.
+- `app/api/admin/[...path]`: lectura solo para administradores, escrituras solo para superadmin; usuarios solo para superadmin.
+- `app/api/auth/session`: login, consulta de sesión y logout.
+- `app/api/admin-upload`: carga Cloudinary firmada en servidor; deshabilitada explícitamente si falta configuración.
 
-## 2. Decisiones de alcance para esta fase
+Cada página protegida ejecuta `requireAdmin`; los endpoints vuelven a comprobar permisos independientemente de la UI. Los errores de base de datos no se convierten en catálogo vacío ni se exponen al cliente. Respuestas API privadas con `no-store`. El login general es `/login`, con compatibilidad en `/admin/login`. Clientes llegan a `/cuenta`; administradores a `/admin`. El registro público `POST /api/auth/register` valida nombre/correo/contraseña, rechaza campos extra y asigna exclusivamente `customer` en servidor. Google crea clientes para identidades nuevas y conserva los permisos locales de cuentas existentes.
 
-### Incluido
+## Autenticación
 
-1. Definir el contrato de datos administrativo.
-2. Definir roles y permisos mínimos.
-3. Definir límites de la primera versión operativa.
-4. Separar catálogo, inventario y usuarios como módulos independientes.
-5. Identificar riesgos de seguridad antes de construir más pantallas.
+Contraseñas con scrypt de Node, sal aleatoria de 16 bytes y clave de 64 bytes. Sesiones con tokens aleatorios de 32 bytes; PostgreSQL conserva solo SHA-256 del token. Cookie HttpOnly, SameSite=Lax, Secure en producción, expiración absoluta de 12 horas. Cada solicitud comprueba expiración, usuario activo y rol actual. Login rota la cookie previa; logout y cambios de usuarios revocan sesiones. No hay correos privilegiados escritos en código.
 
-### No incluido todavía
+Toda mutación exige `Origin` igual a `APP_ORIGIN` (o al origen de la solicitud local si no se configuró) y rechaza `Sec-Fetch-Site: cross-site`. Las solicitudes JSON se limitan a 64 KiB; cargas de imágenes a 5 MiB más sobrecarga multipart limitada. No hay CORS abierto. El proxy de producción debe usar TLS y `APP_ORIGIN` explícito.
 
-- No se implementa login nuevo.
-- No se cambia el backend.
-- No se elimina Firebase.
-- No se modifica el storefront público.
-- No se construye checkout, pagos, envíos ni pedidos sin aprobación explícita del alcance.
-- No se modifican los archivos locales protegidos de la usuaria.
+Login tiene límites persistidos en PostgreSQL: 10 intentos por correo normalizado y 100 globales en una ventana de 15 minutos. Las cuentas inexistentes también consumen el límite y verifican un hash scrypt ficticio. La respuesta de credenciales inválidas no revela si existe el correo. No se confía en encabezados IP enviados por clientes.
 
-## 3. Propuesta de arquitectura mínima
+## Modelo real
 
-### Backend provisional
+Migraciones SQL versionadas con checksum y bloqueo asesor en `scripts/migrate.ts`.
 
-Mantener Firebase únicamente como backend administrativo provisional hasta validar reglas, modelo y seguridad. Esta decisión no significa reutilizar Firebase como base del storefront público.
+- `admins`: UUID, correo único normalizado, nombre, hash, rol `customer|superadmin|viewer` (nombre histórico de tabla; ahora reúne clientes y administradores), estado `active|disabled`, fechas.
+- `sessions`: hash del token, cuenta,  fecha de expiración y creación.
+- `login_attempts`: claves de limitación, contador y fin de ventana.
+- `categories`: UUID, nombre, descripción, estado `active|archived`, fechas y autor de creación/actualización. Nombre activo único sin distinguir mayúsculas.
+- `products`: UUID estable, título, descripción, precio decimal de dos cifras, stock entero no negativo, FK de categoría, imágenes HTTPS, estado `draft|published|archived`, fechas y autores.
+- `inventory_movements`: producto, stock anterior y resultante, motivo, autor y fecha.
 
-Capas previstas:
+La API entrega `categoryId` estable y nombre `category` para conservar la presentación pública. Renombrar o archivar categorías no rompe referencias. Archivar una categoría oculta sus productos del catálogo público; estos se conservan en administración. Productos y categorías se archivan; usuarios se deshabilitan. La edición permite reactivar/restaurar estados.
 
-- **Autenticación:** Firebase Authentication.
-- **Autorización:** documento de administrador asociado al `uid`, con rol explícito.
-- **Datos:** Firestore.
-- **Imágenes:** proveedor de archivos separado, con configuración segura y limpieza de archivos huérfanos.
-- **Interfaz:** rutas protegidas de Next.js, con validaciones compartidas.
+El precio debe ser positivo y el stock entero no negativo. Se permiten cero a cinco imágenes. El catálogo vacío es un estado real; no hay datos comerciales inventados.
 
-Toda mutación futura debe pasar por una capa controlada y validada; no debe depender únicamente de botones ocultos en el cliente.
+## Concurrencia y permisos
 
-## 4. Modelo de datos propuesto
+| Acción | Administrador completo (`superadmin`) | Administrador de lectura (`viewer`) | Cliente (`customer`) | Público |
+|---|---|---|---|---|
+| Catálogo publicado | Sí | Sí | Sí | Sí |
+| Leer inventario/categorías incluidos borradores/archivados | Sí | Sí | No | No |
+| Crear/editar/archivar catálogo, ajustar stock y cargar imágenes | Sí | No | No | No |
+| Leer/crear/editar/deshabilitar usuarios y asignar roles | Sí | No | No | No |
 
-### `admins/{uid}`
+Los ajustes incrementales usan `POST /api/admin/products/:id/stock` con `{delta, reason}` y bloqueo de fila en una transacción. La edición completa usa PATCH con los campos completos más `expectedStock`; rechaza cambios si el stock leído ya cambió, para evitar sobrescribir ajustes simultáneos. Los movimientos y el producto se actualizan atómicamente.
 
-```ts
-{
-  uid: string,
-  email: string,
-  name: string,
-  role: "superadmin" | "catalog" | "inventory" | "viewer",
-  status: "active" | "disabled",
-  createdAt: Timestamp,
-  updatedAt: Timestamp,
-  lastLoginAt?: Timestamp
-}
-```
+Las mutaciones de usuarios se serializan con bloqueo asesor compartido con el CLI de bootstrap; no se puede deshabilitar ni degradar al último superadmin activo. Las consultas no devuelven hashes de contraseñas ni tokens.
 
-El `uid` debe ser la identidad principal. El correo no debe utilizarse como identificador único de autorización porque puede cambiar y no garantiza identidad.
+## Operación y límites
 
-### `categories/{categoryId}`
+`npm run db:migrate` aplica estructura sin semillas. `npm run admin:create` recibe `ADMIN_EMAIL`, `ADMIN_NAME` y opcionalmente `ADMIN_PASSWORD`; genera una contraseña segura si falta. El CLI es administrativo y requiere acceso al entorno de servidor. Ver README para despliegue y pruebas reales con limpieza de fixtures.
 
-```ts
-{
-  name: string,
-  slug: string,
-  description?: string,
-  status: "active" | "archived",
-  createdAt: Timestamp,
-  updatedAt: Timestamp,
-  createdBy: string,
-  updatedBy: string
-}
-```
-
-### `products/{productId}`
-
-```ts
-{
-  name: string,
-  slug: string,
-  description: string,
-  price: number,
-  stock: number,
-  lowStockThreshold: number,
-  categoryId: string,
-  images: Array<{ url: string, alt: string, position: number }>,
-  status: "draft" | "published" | "archived",
-  sku?: string,
-  createdAt: Timestamp,
-  updatedAt: Timestamp,
-  createdBy: string,
-  updatedBy: string
-}
-```
-
-El identificador del documento no debe depender del título del producto. Los nombres pueden cambiar sin romper referencias ni URLs históricas.
-
-### `inventoryMovements/{movementId}` — segunda entrega
-
-```ts
-{
-  productId: string,
-  type: "increase" | "decrease" | "adjustment",
-  quantity: number,
-  previousStock: number,
-  resultingStock: number,
-  reason: string,
-  createdAt: Timestamp,
-  createdBy: string
-}
-```
-
-## 5. Roles mínimos
-
-| Rol | Catálogo | Inventario | Usuarios | Configuración |
-|---|---:|---:|---:|---:|
-| `superadmin` | Sí | Sí | Sí | Sí |
-| `catalog` | Sí | No | No | No |
-| `inventory` | Lectura | Sí | No | No |
-| `viewer` | Lectura | Lectura | No | No |
-
-La primera implementación debe comenzar con `superadmin` y `viewer`. Los roles intermedios se agregan cuando existan casos reales que los necesiten.
-
-## 6. Primera versión operativa del panel
-
-La primera versión debe cubrir únicamente:
-
-1. Acceso administrativo seguro.
-2. Dashboard con métricas derivadas de datos reales.
-3. Listado, creación, edición y archivado de productos.
-4. Listado, creación, edición y archivado de categorías.
-5. Stock actual y validación contra valores negativos.
-6. Gestión de administradores por `superadmin`.
-7. Estados de carga, vacío, error y permisos.
-8. Registro básico de quién creó o modificó cada registro.
-
-Quedan fuera hasta definirlos: pedidos, clientes, pagos, envíos, promociones, cupones y reportes financieros.
-
-## 7. Bloqueos antes de implementar CRUD
-
-- Obtener o revisar las reglas de Firestore reales.
-- Confirmar el proyecto Firebase utilizado y sus entornos sin exponer valores sensibles.
-- Confirmar el proveedor de imágenes, preset y permisos de subida.
-- Decidir si el panel se desplegará en el mismo dominio o en una ruta separada.
-- Confirmar los campos comerciales reales de un producto.
-- Confirmar si `precio`, `stock` y disponibilidad están autorizados para publicarse.
-- Definir política de archivado y recuperación.
-- Definir quién será el primer `superadmin` sin guardar sus credenciales en el código.
-
-## 8. Orden de la siguiente fase
-
-1. Auditar y corregir autenticación/autorización.
-2. Especificar tipos compartidos para producto, categoría y administrador.
-3. Validar reglas de Firestore contra esos roles.
-4. Crear una capa de acceso a datos con resultados y errores tipados.
-5. Implementar productos y categorías con archivado, no borrado destructivo.
-6. Añadir pruebas de permisos y estados de interfaz.
-
-## 9. Riesgos conocidos
-
-- La autorización actual tiene correos administrativos escritos en código.
-- Algunas comprobaciones usan correo y otras `uid`.
-- La protección de rutas se ejecuta en el cliente.
-- La actualización de stock debe revisarse para evitar carreras entre operaciones.
-- Las funciones de categorías no están completamente implementadas.
-- La carga de imágenes requiere revisión de seguridad y limpieza.
-- Firebase aparece en el proyecto y no debe retirarse hasta completar la auditoría administrativa.
-
-Este documento define el punto de partida de la fase 1; no declara que las funcionalidades descritas ya estén implementadas.
+Sin checkout, pagos, pedidos ni envíos. No se migran automáticamente registros de Firebase. No se eliminan automáticamente archivos Cloudinary huérfanos. No se agregan recuperación por correo ni MFA en este alcance. La migración 003 amplía la restricción de roles sin alterar usuarios, claves, sesiones ni referencias existentes. Las cuentas de clientes no tienen acceso a ninguna lectura administrativa; el servidor usa una lista explícita de roles autorizados. El registro tiene límites por correo y global independientes de los del login.

@@ -3,8 +3,8 @@ import { useState, useEffect } from 'react';
 import { ShoppingCart, Menu, X } from 'lucide-react';
 import Container from './Container';
 import Link from 'next/link';
-import { auth } from '@/firebase/config';
-import { onAuthStateChanged } from 'firebase/auth';
+
+
 
 
 function useSmoothScroll() {
@@ -24,7 +24,7 @@ function useSmoothScroll() {
 export default function Navbar() {
     const [isOpen, setIsOpen] = useState(false);
     const handleNavClick = useSmoothScroll();
-    const [user, setUser] = useState<{ displayName?: string | null } | null>(null);
+
     const links = [
         { label: 'Inicio', href: '/#inicio' },
         { label: 'Bicicletas', href: '/#coleccion' },
@@ -33,12 +33,7 @@ export default function Navbar() {
         { label: 'Visítanos', href: '/#contacto' },
     ];
 
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-            setUser(currentUser);
-        });
-        return () => unsubscribe();
-    }, []);
+
 
 
     useEffect(() => {
@@ -146,7 +141,7 @@ export default function Navbar() {
                 </nav>
 
                 <div className='mt-auto mb-8 flex items-center gap-x-4 border-t border-pedal-primary-glow/20 pt-6'>
-                    <span className="flex items-center gap-2 text-sm text-white/60">{user?.displayName || "El Pedalazo"}</span>
+                    <span className="flex items-center gap-2 text-sm text-white/60">El Pedalazo</span>
 
                     <Link
                         href="/carrito"

@@ -1,0 +1,165 @@
+/* Shared visual language for the public storefront. */
+:root {
+  --store-ink: #171a14;
+  --store-dark: #0b0d09;
+  --store-muted: #62685b;
+  --store-line: #d7dbce;
+  --store-paper: #f2f3ed;
+  --store-card: #ffffff;
+  --store-lime: #d6f35a;
+  --store-olive: #657832;
+}
+
+body:has(.ride-home), body:has(.catalog-main), body:has(.cart-page) {
+  background: var(--store-paper);
+  font-family: var(--font-syne), Arial, sans-serif;
+}
+.ride-header { width:100%; }
+.ride-header > nav { grid-column:2; grid-row:1; }
+.ride-header-actions { grid-column:3; grid-row:1; }
+.ride-menu-toggle { display:none; }
+.ride-header nav a:first-child { color:#f7f8f2; }
+.ride-header nav a[aria-current="page"], .ride-cart[aria-current="page"] { color:var(--store-lime); }
+.ride-header :is(a,button):focus-visible, .site-footer a:focus-visible { outline:2px solid var(--store-lime); outline-offset:5px; }
+.storefront-header { display:block; padding:0; border:0; background:var(--store-dark); }
+.storefront-header .ride-header { padding-block:28px; }
+
+/* Headings share Syne; supporting copy uses the hero's quieter Arial. */
+:is(.catalog-intro,.catalog-empty-state,.catalog-loading,.cart-unavailable,.site-footer-brand) > p,
+.ride-product-meta h3, .catalog-collection > span, .catalog-empty-state p,
+.ride-contact-lead, .site-footer-bottom { font-family:Arial,Helvetica,sans-serif; }
+.ride-featured { background:var(--store-paper); color:var(--store-ink); }
+.ride-featured .ride-kicker, .ride-contact .ride-kicker { color:var(--store-olive); }
+.ride-contact .ride-kicker { color:var(--store-lime); }
+.ride-featured { max-width:none; padding-inline:max(34px,calc((100vw - 1272px)/2)); }
+.catalog-main, .catalog-page, .cart-page { background:var(--store-paper); color:var(--store-ink); }
+.catalog-refined { padding:72px 0 96px; }
+.catalog-refined > div, .cart-page > div { width:100%; max-width:1340px; padding-inline:34px; }
+.catalog-intro { margin-bottom:48px; }
+.catalog-intro h1 { margin:22px 0 20px; color:var(--store-ink); font-size:clamp(40px,5vw,68px); line-height:1; letter-spacing:-.045em; }
+.catalog-intro p { font-family:Arial,Helvetica,sans-serif; }
+.catalog-back { color:var(--store-muted); }
+.catalog-advice span { color:var(--store-olive); }
+.catalog-collection > div { height:auto; aspect-ratio:3/2; border-radius:0; }
+.catalog-collection > span { min-height:46px; font-weight:700; }
+.catalog-collection[aria-pressed="true"] > div { outline-color:var(--store-olive); }
+.catalog-strip-controls button, .catalog-refined-filter, .catalog-refined .catalog-search-input,
+.catalog-filter-panel, .catalog-filter-option, .catalog-product, .catalog-product button,
+.catalog-pagination-controls button { border-radius:0; }
+.catalog-strip-controls button { border-color:var(--store-line); }
+.catalog-refined .catalog-search-input { border:1px solid var(--store-line); }
+.catalog-filter-option.is-selected { background:var(--store-ink); }
+.catalog-product { border-color:var(--store-line); box-shadow:none; }
+.catalog-product:hover { box-shadow:none; }
+.catalog-product button:not(:disabled) { background:var(--store-lime); color:var(--store-ink); }
+.catalog-product button:disabled { background:#eceee8; color:#777d70; }
+.catalog-product-category { letter-spacing:0; text-transform:none; }
+.catalog-product-body > div:last-child { flex-wrap:wrap; gap:12px; }
+.catalog-empty-state { padding:32px; border-radius:0; border-top:1px solid var(--store-line); background:#e5e8df; }
+.catalog-empty-symbol { border:0; border-radius:0; color:var(--store-olive); }
+.catalog-empty-state h3 { color:var(--store-ink); }
+
+:is(.ride-cta,.ride-contact-button,.catalog-empty-actions > :first-child,.cart-actions > a:first-child) {
+  display:inline-flex; align-items:center; justify-content:space-between; gap:16px;
+  min-height:52px; padding:0 18px; border:0; border-radius:0;
+  background:var(--store-lime); color:var(--store-ink); font-size:12px; font-weight:800; text-decoration:none;
+}
+:is(.ride-cta,.ride-contact-button,.catalog-empty-actions > :first-child,.cart-actions > a:first-child):hover { background:#efffa5; }
+.cart-page { min-height:65vh; padding:64px 0 96px; }
+.cart-unavailable { max-width:760px; min-height:380px; padding:24px 0; }
+.cart-unavailable > svg { color:var(--store-olive); }
+.cart-unavailable h1 { color:var(--store-ink); font-size:clamp(40px,5vw,68px); line-height:1; letter-spacing:-.045em; }
+.cart-unavailable .catalog-eyebrow { color:var(--store-olive); }
+.cart-actions a + a { min-height:52px; padding:0 18px; border:1px solid var(--store-line); background:transparent; color:var(--store-ink); font-size:12px; font-weight:800; }
+.cart-page :is(a,button):focus-visible { outline:2px solid var(--store-olive); outline-offset:4px; }
+
+.site-footer { padding:56px 34px 24px; border-top:1px solid #30362a; background:var(--store-dark); color:#f3f4ee; }
+.site-footer-inner, .site-footer-bottom { max-width:1272px; }
+.site-footer-brand p { color:#aeb3a5; }
+.site-footer-nav a { color:#f3f4ee; }
+.site-footer-nav a:hover { color:var(--store-lime); }
+.site-footer-bottom { border-color:#30362a; color:#aeb3a5; }
+
+/* Photographic category composition, inherited from the mountain hero. */
+.ride-categories { padding-block:64px 80px; }
+.ride-categories .ride-section-head { align-items:center; gap:24px; margin-bottom:32px; }
+.ride-categories .ride-section-head h2 { font-size:clamp(30px,3.5vw,46px); line-height:1.1; letter-spacing:-.035em; }
+.ride-categories .ride-text-link { line-height:1.5; min-height:44px; height:auto; flex-shrink:0; padding-block:10px; }
+.ride-category-groups { display:grid; grid-template-columns:1.35fr 1fr; grid-template-rows:270px 270px; gap:18px; }
+.ride-category-scene { position:relative; overflow:hidden; isolation:isolate; background:#151b12; color:#fff; }
+.ride-category-scene--bicicletas { grid-row:span 2; }
+.ride-category-scene-photo { position:absolute; inset:0; z-index:-2; }
+.ride-category-scene-photo img { object-fit:cover; transition:transform .65s cubic-bezier(.2,.8,.2,1); }
+.ride-category-scene::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(5,12,4,.06) 5%,rgba(5,12,4,.35) 32%,rgba(5,12,4,.94) 100%); }
+.ride-category-scene--bicicletas .ride-category-scene-photo img { object-position:42% center; }
+.ride-category-scene--componentes .ride-category-scene-photo img { object-position:center 38%; }
+.ride-category-scene--equipamiento .ride-category-scene-photo img { object-position:center 35%; }
+.ride-category-scene-content { display:flex; flex-direction:column; justify-content:flex-end; min-height:100%; padding:28px 30px; }
+.ride-category-scene h3 { margin:0 0 14px; font-size:32px; font-weight:700; line-height:1.1; letter-spacing:-.03em; }
+.ride-category-scene--bicicletas h3 { font-size:clamp(40px,4.5vw,60px); margin-bottom:24px; }
+.ride-category-scene-links { display:grid; grid-template-columns:1fr; gap:0 24px; }
+.ride-category-scene--bicicletas .ride-category-scene-links { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ride-category-scene-link { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; padding:10px 0; border-top:1px solid rgba(255,255,255,.38); color:#fff; font:700 14px/1.4 Arial,Helvetica,sans-serif; }
+.ride-category-scene-link svg { flex-shrink:0; color:var(--store-lime); }
+.ride-category-scene-link:hover { color:var(--store-lime); }
+.ride-category-scene-link:focus-visible { outline:2px solid var(--store-lime); outline-offset:3px; }
+@media(hover:hover) {
+  .ride-category-scene:hover .ride-category-scene-photo img { transform:scale(1.035); }
+}
+@media(min-width:701px) and (max-width:1050px) {
+  .ride-category-groups { grid-template-columns:1fr 1fr; grid-template-rows:410px 290px; }
+  .ride-category-scene--bicicletas { grid-column:span 2; grid-row:auto; }
+  .ride-category-scene-content { padding:24px; }
+  .ride-category-scene h3 { font-size:28px; }
+  .ride-category-scene--bicicletas h3 { font-size:50px; }
+}
+@media(max-width:700px) {
+  .ride-categories { padding-block:44px 52px; }
+  .ride-categories .ride-section-head { align-items:flex-start; gap:14px; margin-bottom:24px; }
+  .ride-categories .ride-section-head h2 { font-size:32px; }
+  .ride-category-groups { grid-template-columns:1fr; grid-template-rows:auto; gap:14px; }
+  .ride-category-scene { min-height:290px; }
+  .ride-category-scene--bicicletas { grid-row:auto; min-height:420px; }
+  .ride-category-scene-content { position:absolute; inset:0; padding:24px 22px; }
+  .ride-category-scene--bicicletas .ride-category-scene-links { grid-template-columns:1fr; }
+  .ride-category-scene h3 { font-size:30px; }
+  .ride-category-scene--bicicletas h3 { font-size:42px; margin-bottom:18px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ride-category-scene-photo img { transition:none; }
+}
+
+@media(max-width:700px) {
+  /* One compact row; the same navigation expands only when requested. */
+  .ride-header, .storefront-header .ride-header { grid-template-columns:minmax(0,1fr) auto; gap:0 8px; padding:12px 16px; }
+  .ride-header > .ride-brand { min-height:44px; justify-content:center; font-size:16px; }
+  .ride-header > .ride-brand span { font-size:7px; letter-spacing:.16em; }
+  .ride-header-actions { grid-column:2; grid-row:1; gap:0; }
+  .ride-header-actions :is(a,button) { display:inline-flex; align-items:center; justify-content:center; width:44px; min-height:44px; padding:0; flex-shrink:0; }
+  .ride-menu-toggle { border:0; background:transparent; color:#f7f8f2; cursor:pointer; }
+  .ride-menu-toggle:hover, .ride-menu-toggle[aria-expanded="true"] { color:var(--store-lime); }
+  .ride-header[data-menu-open="true"] { background:var(--store-dark); }
+  .ride-header > nav { display:none; grid-column:1/-1; grid-row:2; }
+  .ride-header[data-menu-open="true"] > nav { display:flex; align-items:stretch; flex-direction:column; gap:0; margin-top:12px; padding-block:8px; border-top:1px solid #4b5340; }
+  .ride-header nav a { min-height:48px; padding:0 12px; justify-content:space-between; font-size:16px; }
+  .ride-header nav a[aria-current="page"] { background:#262e1c; }
+  .ride-header :is(a,button):focus-visible { outline-offset:2px; }
+  .ride-content { min-height:calc(100svh - 152px); }
+  .ride-content h1 { font-size:clamp(42px,13vw,78px); }
+  .ride-header nav a, .site-footer-nav a { min-height:44px; display:inline-flex; align-items:center; }
+  .catalog-loading { padding:40px 19px 64px; }
+  .cart-actions a { justify-content:center; gap:10px; }
+  .ride-featured { padding-inline:19px; }
+  .ride-section-head > div { min-width:0; }
+  .ride-section-head h2, .ride-contact h2 { font-size:clamp(42px,10vw,54px); }
+  .catalog-refined { padding:40px 0 64px; }
+  .catalog-refined > div, .cart-page > div { padding-inline:19px; }
+  .catalog-intro h1 { font-size:clamp(36px,9vw,48px); }
+  .catalog-collection > div { height:auto; }
+  .catalog-empty-state { padding:24px; }
+  .cart-page { padding:40px 0 64px; }
+  .cart-unavailable { padding:0; }
+  .cart-unavailable h1 { font-size:clamp(36px,9vw,48px); }
+  .site-footer { padding:44px 19px 24px; }
+  .site-footer-brand .ride-brand { font-size:18px; }
+}

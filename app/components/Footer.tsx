@@ -1,12 +1,15 @@
-import Image from "next/image";
+"use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export default function Footer() {
+  const pathname = usePathname();
+  if (pathname.startsWith("/admin")) return null;
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div className="site-footer-brand">
-          <Image src="/images/logo-pedalazo-completo.svg" alt="El Pedalazo" width={180} height={60} className="site-footer-logo" />
+          <Link href="/" className="ride-brand" aria-label="El Pedalazo, inicio">EL PEDALAZO<span>EL CICLISMO SE VIVE.</span></Link>
           <p>El ciclismo se vive cuando sales a rodar.</p>
         </div>
         <nav className="site-footer-nav" aria-label="Enlaces del pie de página">

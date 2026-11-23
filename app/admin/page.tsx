@@ -1,41 +1,12 @@
-import Container from "../components/Container";
-import { LayoutDashboard, PlusCircle, Package, Users, Settings } from "lucide-react";
 import Link from "next/link";
-
-export default function AdminPage() {
-    const adminActions = [
-        { title: "Productos", icon: PlusCircle, href: "/admin/products", color: "text-pedal-primary-glow" },
-        { title: "Categorías", icon: Package, href: "/admin/categories", color: "text-white" },
-        { title: "Usuarios", icon: Users, href: "/admin/users", color: "text-white" },
-    ];
-
-    return (
-        <div className="min-h-screen bg-pedal-bgMain pt-32 pb-20">
-            <Container>
-                <div className="flex items-center gap-4 mb-12 animate-fade-up">
-                    <div className="p-3 bg-pedal-primary-glow/10 rounded-2xl border border-pedal-primary-glow/20">
-                        <LayoutDashboard className="text-pedal-primary-glow" size={32} />
-                    </div>
-                    <div>
-                        <p className="text-pedal-primary-glow font-medium text-sm uppercase tracking-widest">Panel de Control</p>
-                        <h1 className="text-4xl font-bold text-white font-syne">Administración</h1>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fade-up">
-                    {adminActions.map((action, index) => (
-                        <Link 
-                            key={index} 
-                            href={action.href}
-                            className="group p-8 bg-pedal-bgSurface border border-white/5 rounded-[2rem] hover:border-pedal-primary-glow/30 transition-all hover:translate-y-[-4px]"
-                        >
-                            <action.icon className={`${action.color} mb-6 group-hover:scale-110 transition-transform`} size={32} />
-                            <h3 className="text-xl font-bold text-white mb-2">{action.title}</h3>
-                            <p className="text-white/40 text-sm">Gestionar sección de {action.title.toLowerCase()}.</p>
-                        </Link>
-                    ))}
-                </div>
-            </Container>
-        </div>
-    );
+import { ArrowUpRight, CheckCircle2, Circle, Package, ArrowDownUp, Plus } from "lucide-react";
+import { requireAdmin } from "@/lib/server/page-auth";
+import { db } from "@/lib/server/db";
+export default async function AdminPage(){
+ const user=await requireAdmin();
+ const [counts,attention,recent]=await Promise.all([db().query(`SELECT count(*) FILTER(WHERE p.status<>'archived')::int AS products,count(*) FILTER(WHERE p.status='published' AND c.status='active')::int AS published,count(*) FILTER(WHERE p.status='draft')::int AS drafts,count(*) FILTER(WHERE p.status<>'archived' AND p.stock=0)::int AS empty,count(*) FILTER(WHERE p.status<>'archived' AND p.stock BETWEEN 1 AND 5)::int AS low,coalesce(sum(p.stock) FILTER(WHERE p.status<>'archived'),0)::int AS units,(SELECT count(*)::int FROM categories WHERE status='active') AS categories FROM products p JOIN categories c ON c.id=p.category_id`),db().query(`SELECT id,title,stock,status FROM products WHERE status<>'archived' AND (stock<=5 OR status='draft') ORDER BY stock,title LIMIT 6`),db().query(`SELECT p.title,m.previous_stock,m.resulting_stock,m.reason,m.created_at,a.name FROM inventory_movements m JOIN products p ON p.id=m.product_id JOIN admins a ON a.id=m.created_by ORDER BY m.created_at DESC LIMIT 5`)]);
+ const sales=(await db().query("SELECT count(*)::int AS orders,count(*) FILTER(WHERE payment_status IN ('review','needs_review'))::int AS review,coalesce(sum(total_minor) FILTER(WHERE payment_status='paid'),0)::text AS paid,coalesce(sum(total_minor) FILTER(WHERE payment_status='refunded'),0)::text AS refunded FROM orders")).rows[0];
+ const cop=(value:string)=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP'}).format(Number(value)/100);
+ const m=counts.rows[0]; const setup=[{done:m.categories>0,title:"Organiza tus categorías",description:"Define las familias de productos de tu tienda.",href:"/admin/categories"},{done:m.products>0,title:"Construye tu catálogo",description:"Agrega tus productos, precios y fotografías.",href:"/admin/products"},{done:m.published>0,title:"Publica tus primeros productos",description:"Revisa su disponibilidad y hazlos visibles en la tienda.",href:"/admin/products"}];
+ return <><div className="admin-pageheading"><div><h1>Tu tienda, bajo control.</h1><p>Hola, {user.name}. Este es el estado actual de tu catálogo.</p></div>{user.role==="superadmin"&&<Link href="/admin/products/newProduct" className="admin-primary"><Plus size={18}/>Nuevo producto</Link>}</div><div className="admin-stat-strip"><Link href="/admin/orders"><span>Pedidos recibidos</span><strong>{sales.orders}</strong><small>Registro real de compras</small></Link><Link href="/admin/payments?status=review"><span>Por revisar</span><strong>{sales.review}</strong><small>Comprobantes y conciliaciones</small></Link><Link href="/admin/payments"><span>Cobros confirmados</span><strong>{cop(sales.paid)}</strong><small>Pedidos pagados, sin devoluciones</small></Link><Link href="/admin/payments"><span>Devoluciones registradas</span><strong>{cop(sales.refunded)}</strong><small>Realizadas y registradas manualmente</small></Link></div><div className="admin-stat-strip"><Link href="/admin/products"><span>Productos en catálogo</span><strong>{m.products}</strong><small>{m.published} publicados en la tienda</small></Link><Link href="/admin/inventory"><span>Unidades disponibles</span><strong>{m.units}</strong><small>Existencias sin productos archivados</small></Link><Link href="/admin/products"><span>Borradores pendientes</span><strong>{m.drafts}</strong><small>Productos por preparar y publicar</small></Link><Link href="/admin/inventory"><span>Requieren inventario</span><strong>{m.empty+m.low}</strong><small>{m.empty} agotados · {m.low} con stock bajo</small></Link></div><div className="admin-dashboard-grid"><section className="admin-surface admin-setup"><div className="admin-section-title"><div><h2>{m.published?"Mantén tu catálogo al día":"Prepara tu tienda para rodar"}</h2><p>{setup.filter(s=>s.done).length} de 3 pasos completados con datos reales.</p></div><Package size={24}/></div><div className="admin-setup-list">{setup.map(s=><Link href={s.href} key={s.title}>{s.done?<CheckCircle2 className="admin-positive" size={22}/>:<Circle size={22}/>}<div><strong>{s.title}</strong><p>{s.description}</p></div><ArrowUpRight size={19}/></Link>)}</div><Link href="/productos" className="admin-text-link">Revisar el catálogo público <ArrowUpRight size={16}/></Link></section><section className="admin-surface"><div className="admin-section-title"><div><h2>Requieren atención</h2><p>Borradores y productos con 5 unidades o menos.</p></div><Link href="/admin/inventory">Ver inventario <ArrowUpRight size={16}/></Link></div>{attention.rows.length?<div className="admin-attention-list">{attention.rows.map(p=><Link href={p.status==="draft"?"/admin/products":"/admin/inventory"} key={p.id}><span><strong>{p.title}</strong><small>{p.status==="draft"?"Borrador pendiente":"Publicado"}</small></span><span className={p.stock<=5?"admin-stock-low":""}>{p.stock} uds.</span></Link>)}</div>:<div className="admin-empty"><CheckCircle2 size={32}/><h3>{m.products?"Todo al día":"Un buen comienzo"}</h3><p>{m.products?"No hay borradores ni productos con stock bajo.":"Cuando agregues productos, aquí verás lo que necesita atención."}</p></div>}</section></div><section className="admin-table-section"><div className="admin-table-caption"><div><h2>Actividad de inventario</h2><p>Los últimos ajustes registrados por tu equipo.</p></div><Link href="/admin/inventory">Ver historial <ArrowUpRight size={16}/></Link></div>{recent.rows.length?<div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Producto</th><th>Movimiento</th><th>Motivo</th><th>Responsable</th><th>Fecha</th></tr></thead><tbody>{recent.rows.map((r,i)=><tr key={i}><td data-label="Producto"><strong>{r.title}</strong></td><td data-label="Movimiento">{r.previous_stock} → {r.resulting_stock} uds.</td><td data-label="Motivo">{r.reason}</td><td data-label="Responsable">{r.name}</td><td data-label="Fecha">{new Date(r.created_at).toLocaleDateString("es-CO",{timeZone:"America/Bogota"})}</td></tr>)}</tbody></table></div>:<div className="admin-empty"><ArrowDownUp size={30}/><h3>Cada movimiento cuenta</h3><p>Las entradas, salidas y correcciones aparecerán aquí con su responsable.</p><Link href="/admin/inventory">Ir a inventario</Link></div>}</section></>;
 }

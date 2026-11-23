@@ -1,0 +1,14 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Bike, LayoutDashboard, Package, Layers, Warehouse, Users, ShieldCheck, MessageCircle, ExternalLink, Menu, X } from "lucide-react";
+import { Admin, api } from "@/lib/client";
+import Logout from "./Logout";
+export default function AdminShell({children}:{children:React.ReactNode}) {
+ const path=usePathname(); const [user,setUser]=useState<Admin|null>(null); const [open,setOpen]=useState(false);
+ useEffect(()=>{ if(path!=="/admin/login") void api<{user:Admin}>("/api/auth/session").then(r=>setUser(r.user)).catch(()=>setUser(null)); },[path]);
+ if(path==="/admin/login") return children;
+ const links=[{href:"/admin",name:"Resumen",icon:LayoutDashboard},{href:"/admin/orders",name:"Pedidos",icon:Package},{href:"/admin/payments",name:"Pagos",icon:Warehouse},{href:"/admin/products",name:"Productos",icon:Package},{href:"/admin/inventory",name:"Inventario",icon:Warehouse},{href:"/admin/categories",name:"Categorías",icon:Layers},{href:"/admin/whatsapp",name:"WhatsApp",icon:MessageCircle},...(user?.role==="superadmin"?[{href:"/admin/clients",name:"Clientes",icon:Users},{href:"/admin/users",name:"Administradores",icon:ShieldCheck}]:[])];
+ return <div className="admin-workspace"><a className="admin-skip" href="#admin-content">Ir al contenido</a><aside className={`admin-sidebar ${open?"is-open":""}`}><Link href="/admin" className="admin-brand"><Bike size={30}/><span>EL PEDALAZO<small>Administración de tienda</small></span></Link><button className="admin-close admin-mobile" aria-label="Cerrar navegación" onClick={()=>setOpen(false)}><X/></button><nav aria-label="Administración">{links.map(l=><Link key={l.href} href={l.href} onClick={()=>setOpen(false)} aria-current={(l.href==="/admin"?path===l.href:path.startsWith(l.href))?"page":undefined}><l.icon size={19}/>{l.name}</Link>)}</nav><div className="admin-sidebar-bottom"><p>Todo listo para la próxima rodada.</p><Link href="/productos"><ExternalLink size={17}/>Ver tienda</Link></div></aside>{open&&<button className="admin-scrim" aria-label="Cerrar menú" onClick={()=>setOpen(false)}/>}<div className="admin-main"><header className="admin-topbar"><div><button className="admin-mobile" aria-label="Abrir navegación" aria-expanded={open} onClick={()=>setOpen(true)}><Menu/></button><span>Mi tienda <span className="admin-muted">/ Administración</span></span></div><div className="admin-identity"><span className="admin-avatar">{user?.name.slice(0,1)||"E"}</span><span>{user?.name||"El Pedalazo"}<small>{user?.role==="viewer"?"Solo lectura":"Acceso completo"}</small></span><Logout/></div></header><main id="admin-content" className="admin-content">{user?.role==="viewer"&&<p className="admin-notice">Estás consultando la tienda con acceso de solo lectura.</p>}{children}</main></div></div>;
+}

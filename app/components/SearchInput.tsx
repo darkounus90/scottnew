@@ -17,7 +17,8 @@ export default function SearchInput({
     <div className={`${className} relative`}>
       <Search className="absolute left-5 top-1/2 transform -translate-y-1/2 text-black/45 w-5 h-5" />
       <input
-        type="text"
+        type="search"
+        aria-label="Buscar productos"
         placeholder={placeholder}
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}

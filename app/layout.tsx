@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./storefront.css";
 import StorefrontChrome from "./components/StorefrontChrome";
 import Footer from "./components/Footer";
 import { Syne } from "next/font/google";

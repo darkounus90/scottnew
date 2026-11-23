@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# El Pedalazo
 
-## Getting Started
+Next.js storefront and PostgreSQL-backed administration. The existing home design and hero are preserved. The public catalog reads published products in active categories. There is no checkout, payment or order processing.
 
-First, run the development server:
+## Local setup
+
+Requires Node.js 22+ and PostgreSQL 17. Install with `npm ci`. Copy `.env.example` to `.env.local`, set `DATABASE_URL`, and restrict the file to mode 0600. Next.js and the scripts automatically load `.env.local` using Next's environment loader. Keep credentials server-side; no Firebase variables are required.
+
+The current local database connection uses an SSH tunnel on `127.0.0.1:55432`. Keep the tunnel running while using the application or CLI. On the VPS, use its private PostgreSQL connection address instead. PostgreSQL provisioning and persistent volumes are managed independently by deployment infrastructure.
 
 ```bash
+npm run db:migrate
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Migrations are versioned in `db/migrations`, protected by a PostgreSQL advisory lock and SHA-256 checksums. Re-running applies only new migrations. Do not edit an applied migration. No products, users or categories are seeded. Existing Firebase data is not imported automatically; add real catalog data through the admin panel or implement a reviewed import separately.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## First administrator
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Set `ADMIN_EMAIL` and `ADMIN_NAME` in a protected environment or the local environment file, then run:
 
-## Learn More
+```bash
+npm run admin:create
+```
 
-To learn more about Next.js, take a look at the following resources:
+The CLI creates a `superadmin`. With no `ADMIN_PASSWORD`, it generates a strong password and prints it once: run it in a private terminal and save the password in a password manager. To supply a password instead, use a protected environment/secret manager; it must be 12–128 characters. Never place real credentials in source control or shell history. Duplicate emails fail without resetting existing credentials. This CLI can create an additional recovery superadmin if needed; it cannot be called through a public API.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Open `/login` (the older `/admin/login` entry remains compatible). Clients land on `/cuenta`; administrators land on `/admin`. Public password registration and first Google login only create `customer` accounts. Only an existing full administrator or the private CLI can grant administrative permissions. Superadmins manage products, categories, stock and admin users. Viewers can read inventory and categories, and cannot mutate data or list admin users. User edits revoke that user's sessions. The final active superadmin cannot be disabled or demoted. Administrators may reset another account's password through user editing.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Google login for clients and administrators
 
-## Deploy on Vercel
+Google login uses the same local 12-hour sessions and roles as password login. Password login remains available. New Google identities create client accounts. To grant administration, provision an active administrator with the exact Google email first, using the existing admin panel or `admin:create`. Do not replace or delete recovery accounts. The placeholder `admin@elpedalazo.local` cannot authenticate with Google; create an additional account for the real authorized email.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. In Google Cloud Console configure the OAuth consent screen (Google Auth Platform), including audience and test users when the app is in Testing. Create an OAuth client of type **Web application**.
+2. For local development register JavaScript origin `http://localhost:3000` and the exact authorized redirect URI `http://localhost:3000/api/auth/google/callback`. The server flow uses the redirect URI; do not substitute an admin page URL or use `127.0.0.1` in place of `localhost`.
+3. In the protected `.env.local`, set `APP_ORIGIN=http://localhost:3000`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from that client. Never prefix them with `NEXT_PUBLIC_`. Keep the database tunnel running, run `npm run db:migrate`, then restart the dev process after changing environment variables.
+4. Open `/login` and use **Continuar con Google**. Without all three settings or a valid origin, the button stays disabled with an explanation; the safe config endpoint exposes only an availability boolean.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Production requires an HTTPS `APP_ORIGIN` and its exact `${APP_ORIGIN}/api/auth/google/callback` registered separately in Google Cloud, a deployed migration and runtime secrets. Google consent screen publication/verification requirements depend on the configured audience. No Google credentials are generated by this repository.
+
+The authorization-code flow uses random state, PKCE S256 and nonce, an HttpOnly/SameSite=Lax cookie (Secure on HTTPS/production) and a single-use PostgreSQL flow record expiring in ten minutes. `jose` verifies Google's RS256 signature, issuer, audience, token age/expiry, nonce and verified email. Email linking accepts Gmail/Googlemail or a matching verified Workspace `hd`; third-party Google accounts with only `email_verified` are rejected. The first successful login binds an existing account to Google's immutable subject, or creates a client account for a new identity. The verified identity never selects a privileged role. Subsequent logins must match both that subject and the current local email; an email change retains the binding and requires deliberate operator review if identity changes. Local disablement and roles remain authoritative. Tokens and OAuth errors are never returned to the client or logged. No refresh/access tokens are persisted.
+
+## Images
+
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` on the server for authenticated uploads. The upload endpoint requires a superadmin and same-origin request, limits image size to 5 MB and accepts JPEG, PNG and WebP with matching signatures. Uploads are signed by the server. Without credentials, uploading returns a useful configuration message; existing HTTPS URLs still work. Products may have zero to five image URLs. Uploads are not automatically deleted when products are archived; review orphaned assets separately.
+
+## Deployment
+
+```bash
+npm ci
+npm run db:migrate
+npm run build
+npm run start -- --hostname 127.0.0.1
+```
+
+Run migrations before each deployment. Use a TLS reverse proxy and set `APP_ORIGIN` to the exact public HTTPS origin (without a trailing slash); the proxy should preserve the host. Production sessions use Secure, HttpOnly, SameSite=Lax cookies and expire after 12 hours. Database credentials belong only in the server runtime. PostgreSQL should remain on a private network, with persistent storage and backups managed by infrastructure. A build does not need a live database; serving authenticated or catalog routes does.
+
+The API uses PostgreSQL-backed account and global login throttles (10/account and 100 global attempts in 15 minutes). Client IP headers are deliberately not trusted. For public deployments, add reverse-proxy network rate limits as an additional operational measure. Expired sessions are removed on successful login; schedule database housekeeping if needed for expired throttle entries.
+
+## Checks
+
+```bash
+npm run lint
+npm test
+npm run build
+npm run test:integration
+```
+
+`test:integration` reads the connection from `.env.local`, creates a randomly named disposable database, migrates it twice to check idempotence, starts the production build on a free local port, and runs real HTTP tests. It then stops that server and drops the test database. Build first; the database role needs CREATE DATABASE permission. No schema or fixture writes target the configured application database. The underlying fixture suite refuses database names outside `pedalazo_test_<hex>`. Tests cover client registration/login, injected roles, all admin pages and API reads/writes/uploads denied to clients, existing viewer restrictions, CSRF, disabled/expired sessions, catalog CRUD, concurrent stock and throttling. The live Google consent/token exchange requires configured Google credentials and a real user; local tests verify the signed-token validator and invalid callback handling without impersonating the provider.
+
+See [ADMIN-ARCHITECTURE.md](ADMIN-ARCHITECTURE.md) for the server boundary and schema.
+
+Orders, payment activation, private proof storage, scheduled reservation expiry, backups and exact Bold webhook URL: [COMMERCE.md](COMMERCE.md). Bank and pickup require real configuration in `/admin/payments/settings`; Bold requires server credentials. Empty configuration keeps checkout payments unavailable.

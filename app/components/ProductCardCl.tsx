@@ -1,15 +1,17 @@
 'use client';
 
 import Image from 'next/image';
-import { MessageCircle, Package } from 'lucide-react';
-import { Product } from '@/firebase/products';
-import Swal from 'sweetalert2';
+import {useRouter} from 'next/navigation';
+import { ShoppingBag, Package } from 'lucide-react';
+import { Product } from '@/lib/client';
+import { addToCart } from './Checkout';
 
 interface ProductCardClienteProps {
   producto: Product;
 }
 
 export default function ProductCardCl({ producto }: ProductCardClienteProps) {
+  const router=useRouter();
   const hasImage = Boolean(producto.images?.[0]);
   const isLowStock = producto.stock <= 5 && producto.stock > 0;
   const isOutOfStock = producto.stock === 0;
@@ -17,16 +19,8 @@ export default function ProductCardCl({ producto }: ProductCardClienteProps) {
   const handleAvailability = () => {
     if (isOutOfStock) return;
 
-    Swal.fire({
-      title: 'Consultar disponibilidad',
-      text: `Pregunta al equipo por "${producto.title}".`,
-      icon: 'info',
-      background: '#ffffff',
-      color: '#252720',
-      iconColor: '#44483f',
-      confirmButtonColor: '#252720',
-      confirmButtonText: 'Entendido',
-    });
+    addToCart(producto);
+    router.push('/carrito');
 
 
   };
@@ -40,6 +34,7 @@ export default function ProductCardCl({ producto }: ProductCardClienteProps) {
             src={producto.images[0]}
             alt={producto.title}
             fill
+            unoptimized
             sizes="(max-width: 760px) 48vw, (max-width: 1100px) 31vw, 24vw"
             className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[103%]"
           />
@@ -93,8 +88,8 @@ export default function ProductCardCl({ producto }: ProductCardClienteProps) {
                 : 'bg-[#252720] text-white hover:bg-[#3a3d34] hover:scale-[1.02] active:scale-[.98]'
             }`}
           >
-            <MessageCircle className="w-4 h-4" />
-            Consultar
+            <ShoppingBag className="w-4 h-4" />
+            Añadir
           </button>
         </div>
       </div>
