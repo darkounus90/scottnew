@@ -9,16 +9,15 @@ import { rm } from "node:fs/promises";
 async function main() {
   loadEnvConfig(process.cwd());
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL required");
-  const source = new URL(process.env.DATABASE_URL);
+  const source = new URL(process.env.TEST_DATABASE_URL || process.env.DATABASE_URL);
   const name = `pedalazo_test_${randomBytes(8).toString("hex")}`;
   const pool = new Pool({ connectionString: source.toString() });
-  let created = false;
+  const created = !process.env.TEST_DATABASE_URL;
   let server: ChildProcess | undefined;
   try {
     // No schema or fixture writes ever target the configured application database.
-    await pool.query(`CREATE DATABASE "${name}"`);
-    created = true;
-    const target = new URL(source); target.pathname = `/${name}`;
+    if (created) await pool.query(`CREATE DATABASE "${name}"`);
+    const target = new URL(source); if (created) target.pathname = `/${name}`;
     const socket = createServer();
     socket.listen(0, "127.0.0.1"); await once(socket, "listening");
     const address = socket.address();

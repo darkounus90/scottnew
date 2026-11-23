@@ -10,7 +10,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "test": "tsx --test tests/*.test.ts",
-    "test:integration": "tsx scripts/test-isolated.ts"
+    "test:integration": "tsx scripts/test-isolated.ts",
+    "test:integration:docker": "bash scripts/test-integration-docker.sh"
   },
   "dependencies": {
     "cloudinary": "^2.10.0",
