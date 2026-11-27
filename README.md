@@ -1,6 +1,6 @@
 # El Pedalazo
 
-Next.js storefront and PostgreSQL-backed administration. The existing home design and hero are preserved. The public catalog reads published products in active categories. There is no checkout, payment or order processing.
+Next.js storefront and PostgreSQL-backed administration. The existing home design and hero are preserved. The public catalog reads published products in active categories. Cart, checkout, orders, private bank proofs and payment administration are implemented. Payment availability requires the merchant's real configuration; see COMMERCE.md.
 
 ## Local setup
 
@@ -53,7 +53,7 @@ npm run build
 npm run start -- --hostname 127.0.0.1
 ```
 
-Run migrations before each deployment. Use a TLS reverse proxy and set `APP_ORIGIN` to the exact public HTTPS origin (without a trailing slash); the proxy should preserve the host. Production sessions use Secure, HttpOnly, SameSite=Lax cookies and expire after 12 hours. Database credentials belong only in the server runtime. PostgreSQL should remain on a private network, with persistent storage and backups managed by infrastructure. A build does not need a live database; serving authenticated or catalog routes does.
+Run migrations before each deployment after taking a backup and reviewing pending migrations. The tracked Dockerfile builds without environment files; `.dockerignore` excludes secrets, local dependencies and build output. Build with `docker build -t pedalazo-web:<release> .` and supply runtime configuration through the existing protected Compose `env_file`. Never copy `.env.local` into an image. Check `/checkout` in the candidate and the public URL after deployment; homepage availability alone does not establish release freshness. Use a TLS reverse proxy and set `APP_ORIGIN` to the exact public HTTPS origin (without a trailing slash); the proxy should preserve the host. Production sessions use Secure, HttpOnly, SameSite=Lax cookies and expire after 12 hours. Database credentials belong only in the server runtime. PostgreSQL should remain on a private network, with persistent storage and backups managed by infrastructure. A build does not need a live database; serving authenticated or catalog routes does.
 
 The API uses PostgreSQL-backed account and global login throttles (10/account and 100 global attempts in 15 minutes). Client IP headers are deliberately not trusted. For public deployments, add reverse-proxy network rate limits as an additional operational measure. Expired sessions are removed on successful login; schedule database housekeeping if needed for expired throttle entries.
 

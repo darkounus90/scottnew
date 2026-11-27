@@ -1,0 +1,15 @@
+.git
+node_modules
+.next
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.log
+*.dump
+*.tar.gz
+.DS_Store
+**/._*
+coverage
+payment-proofs
